@@ -316,9 +316,9 @@ let
       };
 
   enabledToolPackages = lib.mapAttrsToList mkWrappedPackage enabledTools;
-  enabledPluginPackages = lib.optionals (
-    cfg.hyprland.plugins.enable && cfg.hyprland.plugins.packages != null
-  ) cfg.hyprland.plugins.packages;
+  enabledPluginPackages =
+    lib.optionals cfg.hyprland.plugins.enable cfg.hyprland.plugins.packages
+    ++ lib.optionals cfg.hyprland.plugins.enable cfg.hyprland.plugins.extra;
   enabledDMs = lib.filter (m: cfg.dm.${m}.enable) dmList;
 
   lemurs = cfg.dm.lemurs;
@@ -488,18 +488,15 @@ in
           options = {
             enable = lib.mkEnableOption "Enable Hyprland Plugins.";
             packages = lib.mkOption {
-              type = lib.types.nullOr (lib.types.listOf lib.types.package);
-              default = null;
-              defaultText = lib.literalExpression "null";
+              type = lib.types.listOf (lib.types.enum (lib.attrNames pkgs.hyprlandPlugins));
+              default = [ ];
+              defaultText = lib.literalExpression "[ ]";
               description = ''
                 List of Hyprland plugins to install.
 
                 You can mix packages from `pkgs.hyprlandPlugins.*` (nixpkgs)
                 and packages coming from the official flake
                 `github:hyprwm/hyprland-plugins`.
-
-                **Recommended way to use the official plugins flake**
-                (do **not** add `hyprland-plugins` as an input of this module):
 
                 In *your* flake.nix:
 
@@ -517,9 +514,7 @@ in
                 Then in your configuration:
 
                 ```
-                hyprnix.hyprland.plugins = {
-                  enable = true;
-                  packages = with inputs.hyprland-plugins.packages.''${pkgs.stdenv.hostPlatform.system}; [
+                hyprnix.hyprland.plugins.extra = with inputs.hyprland-plugins.packages.''${pkgs.stdenv.hostPlatform.system}; [
                     hyprbars
                     hyprexpo
                     # ...
@@ -534,6 +529,12 @@ in
                 [ pkgs.hyprlandPlugins.hyprbars ]
                 # or with the official flake (see description)
               '';
+            };
+            extra = lib.mkOption {
+              type = lib.types.listOf lib.types.package;
+              default = [ ];
+              defaultText = lib.literalExpression "[ ]";
+              description = "Extra Packages for Hyprland Plugins.";
             };
           };
         };
